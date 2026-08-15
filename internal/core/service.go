@@ -25,12 +25,19 @@ func (s *Service) Run(ctx context.Context, r Request) (Response, error) {
 		return Response{}, err
 	}
 	if len(r.Rules) > 0 {
+		allowed := false
 		for _, rule := range r.Rules {
-			if matchesRule(rule.Pattern, r.Resource) {
-				return Response{Allowed: rule.Effect == "allow"}, nil
+			if !matchesRule(rule.Pattern, r.Resource) {
+				continue
+			}
+			if rule.Effect == "deny" {
+				return Response{}, nil
+			}
+			if rule.Effect == "allow" {
+				allowed = true
 			}
 		}
-		return Response{}, nil
+		return Response{Allowed: allowed}, nil
 	}
 	return Response{Allowed: matchesRule(r.Rule, r.Resource)}, nil
 }
