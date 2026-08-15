@@ -15,7 +15,7 @@ func New(service *core.Service, logger *slog.Logger) http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	mux.HandleFunc("POST /v1/evaluate", func(w http.ResponseWriter, r *http.Request) {
-		var input core.Request
+		var input evaluateRequest
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&input); err != nil {
@@ -26,7 +26,7 @@ func New(service *core.Service, logger *slog.Logger) http.Handler {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request"})
 			return
 		}
-		result, err := service.Run(r.Context(), input)
+		result, err := service.Run(r.Context(), input.coreRequest())
 		if err != nil {
 			logger.Info("evaluation rejected", "error", err)
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})

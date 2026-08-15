@@ -51,3 +51,21 @@ func TestServiceRunCanceledContext(t *testing.T) {
 		t.Fatalf("Run() response = %#v, want zero value", res)
 	}
 }
+
+func TestMultipleRulesAllowMatchingResource(t *testing.T) {
+	request := core.Request{
+		Rules: []core.Rule{
+			{Pattern: "reports*", Effect: "allow"},
+			{Pattern: "admin*", Effect: "deny"},
+		},
+		Resource: "reports/daily",
+	}
+
+	res, err := core.New().Run(context.Background(), request)
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+	if !res.Allowed {
+		t.Fatal("matching allow rule should authorize the resource")
+	}
+}

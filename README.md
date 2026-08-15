@@ -8,6 +8,7 @@ acl is a standalone Go service with an HTTP API and an in-memory domain engine.
 - A trailing `*` matches a resource segment and its descendants. For example, `admin*` matches `admin` and `admin/users`, but not `administrator`.
 - A trailing `/*` matches descendants only. For example, `admin/*` matches `admin/users`, but not `admin`.
 - `*` matches every resource.
+- Requests may provide a `rules` array of `{pattern,effect}` entries. A matching deny rule overrides matching allows regardless of array order.
 
 ## API
 

@@ -7,7 +7,12 @@ import (
 
 type Request struct {
 	Rule     string `json:"rule"`
+	Rules    []Rule `json:"rules,omitempty"`
 	Resource string `json:"resource"`
+}
+type Rule struct {
+	Pattern string `json:"pattern"`
+	Effect  string `json:"effect"`
 }
 type Response struct {
 	Allowed bool `json:"allowed"`
@@ -18,6 +23,14 @@ func New() *Service { return &Service{} }
 func (s *Service) Run(ctx context.Context, r Request) (Response, error) {
 	if err := ctx.Err(); err != nil {
 		return Response{}, err
+	}
+	if len(r.Rules) > 0 {
+		for _, rule := range r.Rules {
+			if matchesRule(rule.Pattern, r.Resource) {
+				return Response{Allowed: rule.Effect == "allow"}, nil
+			}
+		}
+		return Response{}, nil
 	}
 	return Response{Allowed: matchesRule(r.Rule, r.Resource)}, nil
 }
