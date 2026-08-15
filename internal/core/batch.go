@@ -11,9 +11,12 @@ type BatchResponse struct {
 }
 
 func (s *Service) RunBatch(ctx context.Context, batch BatchRequest) (BatchResponse, error) {
+	if err := ctx.Err(); err != nil {
+		return BatchResponse{}, err
+	}
 	results := make([]Response, 0, len(batch.Requests))
 	for _, request := range batch.Requests {
-		response, err := s.Run(context.Background(), request)
+		response, err := s.Run(ctx, request)
 		if err != nil {
 			return BatchResponse{}, err
 		}
