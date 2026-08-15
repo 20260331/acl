@@ -25,6 +25,8 @@ and returns:
 
 `GET /healthz` reports service health.
 
+The service may cache decisions, but cached entries are isolated by the complete rule and resource values.
+
 ## Run
 
 ```bash

@@ -51,3 +51,20 @@ func TestServiceRunCanceledContext(t *testing.T) {
 		t.Fatalf("Run() response = %#v, want zero value", res)
 	}
 }
+
+func TestDecisionCacheReturnsStableResult(t *testing.T) {
+	service := core.New()
+	request := core.Request{Rule: "reports*", Resource: "reports/daily"}
+
+	first, err := service.Run(context.Background(), request)
+	if err != nil {
+		t.Fatalf("first Run() error = %v", err)
+	}
+	second, err := service.Run(context.Background(), request)
+	if err != nil {
+		t.Fatalf("second Run() error = %v", err)
+	}
+	if first != second || !second.Allowed {
+		t.Fatalf("responses = (%#v, %#v), want identical allowed decisions", first, second)
+	}
+}

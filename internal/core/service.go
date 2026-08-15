@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"strings"
+	"sync"
 )
 
 type Request struct {
@@ -12,14 +13,29 @@ type Request struct {
 type Response struct {
 	Allowed bool `json:"allowed"`
 }
-type Service struct{}
+type Service struct {
+	mu    sync.RWMutex
+	cache map[string]Response
+}
 
-func New() *Service { return &Service{} }
+func New() *Service { return &Service{cache: make(map[string]Response)} }
 func (s *Service) Run(ctx context.Context, r Request) (Response, error) {
 	if err := ctx.Err(); err != nil {
 		return Response{}, err
 	}
-	return Response{Allowed: matchesRule(r.Rule, r.Resource)}, nil
+	key := decisionCacheKey(r.Rule, r.Resource)
+	s.mu.RLock()
+	response, ok := s.cache[key]
+	s.mu.RUnlock()
+	if ok {
+		return response, nil
+	}
+
+	response = Response{Allowed: matchesRule(r.Rule, r.Resource)}
+	s.mu.Lock()
+	s.cache[key] = response
+	s.mu.Unlock()
+	return response, nil
 }
 
 func matchesRule(rule, resource string) bool {
