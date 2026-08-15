@@ -3,8 +3,6 @@ package core
 import (
 	"context"
 	"strings"
-
-	"example.com/acl/internal/resourcepath"
 )
 
 type Request struct {
@@ -21,11 +19,7 @@ func (s *Service) Run(ctx context.Context, r Request) (Response, error) {
 	if err := ctx.Err(); err != nil {
 		return Response{}, err
 	}
-	resource, err := resourcepath.Decode(r.Resource)
-	if err != nil {
-		return Response{}, err
-	}
-	return Response{Allowed: matchesRule(r.Rule, resource)}, nil
+	return Response{Allowed: matchesRule(r.Rule, r.Resource)}, nil
 }
 
 func matchesRule(rule, resource string) bool {
