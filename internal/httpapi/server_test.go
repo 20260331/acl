@@ -85,6 +85,30 @@ func TestTargetBehavior(t *testing.T) {
 	}
 }
 
+func TestEvaluateRejectsMissingFields(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{name: "missing rule", body: `{"resource":"admin/users"}`},
+		{name: "missing resource", body: `{"rule":"admin*"}`},
+		{name: "empty rule", body: `{"rule":"","resource":"admin/users"}`},
+		{name: "empty resource", body: `{"rule":"admin*","resource":""}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			response := serve(t, http.MethodPost, "/v1/evaluate", tt.body)
+			if response.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d; body = %q", response.Code, http.StatusBadRequest, response.Body.String())
+			}
+			if got, want := response.Body.String(), "{\"error\":\"invalid request\"}\n"; got != want {
+				t.Fatalf("body = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 func serve(t *testing.T, method, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	request := httptest.NewRequest(method, target, strings.NewReader(body))

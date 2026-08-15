@@ -27,6 +27,10 @@ func New(service *core.Service, logger *slog.Logger) http.Handler {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request"})
 			return
 		}
+		if input.Rule == "" || input.Resource == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request"})
+			return
+		}
 		result, err := service.Run(r.Context(), *input)
 		if err != nil {
 			logger.Info("evaluation rejected", "error", err)
