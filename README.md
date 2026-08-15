@@ -25,6 +25,8 @@ and returns:
 
 `GET /healthz` reports service health.
 
+`POST /v1/evaluate/batch` accepts a `requests` array and returns ordered `results`. Cancellation of either single or batch evaluations is propagated and reported as HTTP 408.
+
 ## Run
 
 ```bash

@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
@@ -54,6 +55,34 @@ func TestEvaluateRejectsInvalidJSON(t *testing.T) {
 				t.Fatalf("body = %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+func TestBatchEvaluate(t *testing.T) {
+	body := `{"requests":[{"rule":"reports*","resource":"reports/daily"},{"rule":"admin*","resource":"administrator"}]}`
+	response := serve(t, http.MethodPost, "/v1/evaluate/batch", body)
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	}
+	if got, want := response.Body.String(), "{\"results\":[{\"allowed\":true},{\"allowed\":false}]}\n"; got != want {
+		t.Fatalf("body = %q, want %q", got, want)
+	}
+}
+
+func TestTargetBehavior(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	body := `{"requests":[{"rule":"reports*","resource":"reports/daily"}]}`
+	request := httptest.NewRequest(http.MethodPost, "/v1/evaluate/batch", strings.NewReader(body)).WithContext(ctx)
+	response := httptest.NewRecorder()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	httpapi.New(core.New(), logger).ServeHTTP(response, request)
+
+	if response.Code != http.StatusRequestTimeout {
+		t.Fatalf("status = %d, want %d; body = %q", response.Code, http.StatusRequestTimeout, response.Body.String())
+	}
+	if got, want := response.Body.String(), "{\"error\":\"request canceled\"}\n"; got != want {
+		t.Fatalf("body = %q, want %q", got, want)
 	}
 }
 

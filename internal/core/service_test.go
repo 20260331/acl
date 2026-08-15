@@ -51,3 +51,21 @@ func TestServiceRunCanceledContext(t *testing.T) {
 		t.Fatalf("Run() response = %#v, want zero value", res)
 	}
 }
+
+func TestBatchPreservesRequestOrder(t *testing.T) {
+	batch := core.BatchRequest{Requests: []core.Request{
+		{Rule: "reports*", Resource: "reports/daily"},
+		{Rule: "admin*", Resource: "administrator"},
+	}}
+
+	response, err := core.New().RunBatch(context.Background(), batch)
+	if err != nil {
+		t.Fatalf("RunBatch() error = %v", err)
+	}
+	if len(response.Results) != 2 {
+		t.Fatalf("results length = %d, want 2", len(response.Results))
+	}
+	if !response.Results[0].Allowed || response.Results[1].Allowed {
+		t.Fatalf("results = %#v, want [allowed, denied]", response.Results)
+	}
+}
