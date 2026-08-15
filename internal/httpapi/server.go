@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -49,6 +51,10 @@ func New(service *core.Service, logger *slog.Logger) http.Handler {
 		result, err := service.RunBatch(r.Context(), input)
 		if err != nil {
 			logger.Info("batch evaluation rejected", "error", err)
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				writeJSON(w, http.StatusRequestTimeout, map[string]string{"error": "request canceled"})
+				return
+			}
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 			return
 		}

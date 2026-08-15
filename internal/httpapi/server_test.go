@@ -58,6 +58,22 @@ func TestEvaluateRejectsInvalidJSON(t *testing.T) {
 	}
 }
 
+func TestEvaluateCanceledContextKeepsExistingProtocol(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	request := httptest.NewRequest(http.MethodPost, "/v1/evaluate", strings.NewReader(`{"rule":"*","resource":"reports"}`)).WithContext(ctx)
+	response := httptest.NewRecorder()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	httpapi.New(core.New(), logger).ServeHTTP(response, request)
+
+	if response.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusUnprocessableEntity)
+	}
+	if got, want := response.Body.String(), "{\"error\":\"context canceled\"}\n"; got != want {
+		t.Fatalf("body = %q, want %q", got, want)
+	}
+}
+
 func TestBatchEvaluate(t *testing.T) {
 	body := `{"requests":[{"rule":"reports*","resource":"reports/daily"},{"rule":"admin*","resource":"administrator"}]}`
 	response := serve(t, http.MethodPost, "/v1/evaluate/batch", body)

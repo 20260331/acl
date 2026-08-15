@@ -69,3 +69,18 @@ func TestBatchPreservesRequestOrder(t *testing.T) {
 		t.Fatalf("results = %#v, want [allowed, denied]", response.Results)
 	}
 }
+
+func TestRunBatchCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	response, err := core.New().RunBatch(ctx, core.BatchRequest{Requests: []core.Request{
+		{Rule: "*", Resource: "admin/users"},
+	}})
+	if err != context.Canceled {
+		t.Fatalf("RunBatch() error = %v, want %v", err, context.Canceled)
+	}
+	if response.Results != nil {
+		t.Fatalf("RunBatch() response = %#v, want zero value", response)
+	}
+}
