@@ -15,5 +15,6 @@ func acquireRequest() *core.Request {
 }
 
 func releaseRequest(request *core.Request) {
+	*request = core.Request{}
 	evaluateRequestPool.Put(request)
 }

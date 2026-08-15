@@ -40,6 +40,8 @@ func TestEvaluateRejectsInvalidJSON(t *testing.T) {
 		name string
 		body string
 	}{
+		{name: "missing rule", body: `{"resource":"reports"}`},
+		{name: "missing resource", body: `{"rule":"*"}`},
 		{name: "unknown field", body: `{"rule":"*","resource":"reports","extra":true}`},
 		{name: "multiple values", body: `{"rule":"*","resource":"reports"} {}`},
 	}
@@ -58,30 +60,51 @@ func TestEvaluateRejectsInvalidJSON(t *testing.T) {
 }
 
 func TestTargetBehavior(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := httpapi.New(core.New(), logger)
-
-	first := httptest.NewRecorder()
-	handler.ServeHTTP(first, httptest.NewRequest(
-		http.MethodPost,
-		"/v1/evaluate",
-		strings.NewReader(`{"rule":"admin*","resource":"admin/users"}`),
-	))
-	if got, want := first.Body.String(), "{\"allowed\":true}\n"; got != want {
-		t.Fatalf("first body = %q, want %q", got, want)
+	tests := []struct {
+		name       string
+		firstBody  string
+		secondBody string
+	}{
+		{
+			name:       "omitted rule does not inherit rule",
+			firstBody:  `{"rule":"admin*","resource":"admin/users"}`,
+			secondBody: `{"resource":"admin/users"}`,
+		},
+		{
+			name:       "omitted resource does not inherit resource",
+			firstBody:  `{"rule":"admin*","resource":"admin/users"}`,
+			secondBody: `{"rule":"admin*"}`,
+		},
 	}
 
-	second := httptest.NewRecorder()
-	handler.ServeHTTP(second, httptest.NewRequest(
-		http.MethodPost,
-		"/v1/evaluate",
-		strings.NewReader(`{"resource":"admin/users"}`),
-	))
-	if second.Code != http.StatusBadRequest {
-		t.Fatalf("second status = %d, want %d; body = %q", second.Code, http.StatusBadRequest, second.Body.String())
-	}
-	if got, want := second.Body.String(), "{\"error\":\"invalid request\"}\n"; got != want {
-		t.Fatalf("second body = %q, want %q", got, want)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+			handler := httpapi.New(core.New(), logger)
+
+			first := httptest.NewRecorder()
+			handler.ServeHTTP(first, httptest.NewRequest(
+				http.MethodPost,
+				"/v1/evaluate",
+				strings.NewReader(tt.firstBody),
+			))
+			if got, want := first.Body.String(), "{\"allowed\":true}\n"; got != want {
+				t.Fatalf("first body = %q, want %q", got, want)
+			}
+
+			second := httptest.NewRecorder()
+			handler.ServeHTTP(second, httptest.NewRequest(
+				http.MethodPost,
+				"/v1/evaluate",
+				strings.NewReader(tt.secondBody),
+			))
+			if second.Code != http.StatusBadRequest {
+				t.Fatalf("second status = %d, want %d; body = %q", second.Code, http.StatusBadRequest, second.Body.String())
+			}
+			if got, want := second.Body.String(), "{\"error\":\"invalid request\"}\n"; got != want {
+				t.Fatalf("second body = %q, want %q", got, want)
+			}
+		})
 	}
 }
 
