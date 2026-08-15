@@ -25,6 +25,8 @@ and returns:
 
 `GET /healthz` reports service health.
 
+Resources received through the HTTP API are URL-decoded exactly once before authorization.
+
 ## Run
 
 ```bash

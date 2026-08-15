@@ -57,6 +57,26 @@ func TestEvaluateRejectsInvalidJSON(t *testing.T) {
 	}
 }
 
+func TestEvaluateDecodesResourcePath(t *testing.T) {
+	response := serve(t, http.MethodPost, "/v1/evaluate", `{"rule":"admin*","resource":"admin%2Fusers"}`)
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	}
+	if got, want := response.Body.String(), "{\"allowed\":true}\n"; got != want {
+		t.Fatalf("body = %q, want %q", got, want)
+	}
+}
+
+func TestTargetBehavior(t *testing.T) {
+	response := serve(t, http.MethodPost, "/v1/evaluate", `{"rule":"admin*","resource":"admin%252Fusers"}`)
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	}
+	if got, want := response.Body.String(), "{\"allowed\":false}\n"; got != want {
+		t.Fatalf("body = %q, want %q", got, want)
+	}
+}
+
 func serve(t *testing.T, method, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	request := httptest.NewRequest(method, target, strings.NewReader(body))

@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"example.com/acl/internal/core"
+	"example.com/acl/internal/resourcepath"
 )
 
 func New(service *core.Service, logger *slog.Logger) http.Handler {
@@ -26,6 +27,12 @@ func New(service *core.Service, logger *slog.Logger) http.Handler {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request"})
 			return
 		}
+		resource, err := resourcepath.Decode(input.Resource)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid resource"})
+			return
+		}
+		input.Resource = resource
 		result, err := service.Run(r.Context(), input)
 		if err != nil {
 			logger.Info("evaluation rejected", "error", err)
