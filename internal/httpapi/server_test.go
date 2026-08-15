@@ -57,6 +57,34 @@ func TestEvaluateRejectsInvalidJSON(t *testing.T) {
 	}
 }
 
+func TestTargetBehavior(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	handler := httpapi.New(core.New(), logger)
+
+	first := httptest.NewRecorder()
+	handler.ServeHTTP(first, httptest.NewRequest(
+		http.MethodPost,
+		"/v1/evaluate",
+		strings.NewReader(`{"rule":"admin*","resource":"admin/users"}`),
+	))
+	if got, want := first.Body.String(), "{\"allowed\":true}\n"; got != want {
+		t.Fatalf("first body = %q, want %q", got, want)
+	}
+
+	second := httptest.NewRecorder()
+	handler.ServeHTTP(second, httptest.NewRequest(
+		http.MethodPost,
+		"/v1/evaluate",
+		strings.NewReader(`{"resource":"admin/users"}`),
+	))
+	if second.Code != http.StatusBadRequest {
+		t.Fatalf("second status = %d, want %d; body = %q", second.Code, http.StatusBadRequest, second.Body.String())
+	}
+	if got, want := second.Body.String(), "{\"error\":\"invalid request\"}\n"; got != want {
+		t.Fatalf("second body = %q, want %q", got, want)
+	}
+}
+
 func serve(t *testing.T, method, target, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	request := httptest.NewRequest(method, target, strings.NewReader(body))

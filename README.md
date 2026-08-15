@@ -25,6 +25,8 @@ and returns:
 
 `GET /healthz` reports service health.
 
+Both `rule` and `resource` are required. Requests missing either field return HTTP 400 and never inherit values from earlier requests.
+
 ## Run
 
 ```bash
