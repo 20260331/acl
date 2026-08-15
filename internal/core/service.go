@@ -25,12 +25,22 @@ func (s *Service) Run(ctx context.Context, r Request) (Response, error) {
 		return Response{}, err
 	}
 	if len(r.Rules) > 0 {
+		// Evaluate every matching rule rather than the first one, so that a
+		// matching deny overrides matching allows regardless of array order.
+		// When no rule matches, access is denied by default.
+		allow, deny := false, false
 		for _, rule := range r.Rules {
-			if matchesRule(rule.Pattern, r.Resource) {
-				return Response{Allowed: rule.Effect == "allow"}, nil
+			if !matchesRule(rule.Pattern, r.Resource) {
+				continue
+			}
+			switch rule.Effect {
+			case "allow":
+				allow = true
+			case "deny":
+				deny = true
 			}
 		}
-		return Response{}, nil
+		return Response{Allowed: allow && !deny}, nil
 	}
 	return Response{Allowed: matchesRule(r.Rule, r.Resource)}, nil
 }
