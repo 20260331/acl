@@ -15,15 +15,15 @@ type Response struct {
 }
 type Service struct {
 	mu    sync.RWMutex
-	cache map[string]Response
+	cache map[decisionCacheKey]Response
 }
 
-func New() *Service { return &Service{cache: make(map[string]Response)} }
+func New() *Service { return &Service{cache: make(map[decisionCacheKey]Response)} }
 func (s *Service) Run(ctx context.Context, r Request) (Response, error) {
 	if err := ctx.Err(); err != nil {
 		return Response{}, err
 	}
-	key := decisionCacheKey(r.Rule, r.Resource)
+	key := decisionCacheKey{rule: r.Rule, resource: r.Resource}
 	s.mu.RLock()
 	response, ok := s.cache[key]
 	s.mu.RUnlock()

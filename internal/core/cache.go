@@ -1,5 +1,6 @@
 package core
 
-func decisionCacheKey(rule, resource string) string {
-	return rule + ":" + resource
+type decisionCacheKey struct {
+	rule     string
+	resource string
 }
